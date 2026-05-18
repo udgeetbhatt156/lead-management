@@ -6,6 +6,8 @@ import { Lead } from '@/types/lead'
 
 interface LeadsTableProps {
   leads: Lead[]
+  searchQuery?: string
+  totalCount?: number
   onLeadDeleted: () => void
   onEditLead: (lead: Lead) => void
   editingLeadId: number | null
@@ -13,6 +15,8 @@ interface LeadsTableProps {
 
 export default function LeadsTable({
   leads,
+  searchQuery = '',
+  totalCount,
   onLeadDeleted,
   onEditLead,
   editingLeadId,
@@ -61,14 +65,20 @@ export default function LeadsTable({
       <h2 className="text-xl font-semibold text-gray-800 mb-6">
         All Leads
         <span className="ml-2 text-sm font-normal text-gray-400">
-          ({leads.length} total)
+          {searchQuery.trim() && totalCount !== undefined
+            ? `(${leads.length} of ${totalCount})`
+            : `(${leads.length} total)`}
         </span>
       </h2>
 
       {/* Empty State */}
       {leads.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
-          <p className="text-md">No leads yet. Add your first lead above.</p>
+          <p className="text-md">
+            {searchQuery.trim()
+              ? `No leads match "${searchQuery.trim()}".`
+              : 'No leads yet. Add your first lead above.'}
+          </p>
         </div>
       ) : (
         <div className="overflow-x-auto">

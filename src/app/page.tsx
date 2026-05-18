@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import toast from 'react-hot-toast'
 import LeadForm from '@/components/LeadsForm'
 import LeadsTable from '@/components/LeadsTable'
@@ -11,6 +11,18 @@ export default function LeadsPage() {
   const [loading, setLoading] = useState<boolean>(true)
   const [fetchFailed, setFetchFailed] = useState(false)
   const [leadToEdit, setLeadToEdit] = useState<Lead | null>(null)
+  const [searchQuery, setSearchQuery] = useState('')
+
+  const filteredLeads = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    if (!query) return leads
+
+    return leads.filter((lead) =>
+      [lead.name, lead.email, lead.company].some((field) =>
+        field.toLowerCase().includes(query)
+      )
+    )
+  }, [leads, searchQuery])
 
   // Fetch All Leads 
   const fetchLeads = useCallback(async () => {
@@ -61,10 +73,14 @@ export default function LeadsPage() {
           </p>
           </div>
         <div className='flex gap-2'>
-          <input type="text" placeholder="Search leads" className="w-full px-2 py-1 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
-          {/* <button className="px-2 py-1 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition">
-            Search
-          </button> */}
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search by name, email, or company..."
+            aria-label="Search leads"
+            className="w-64 px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition"
+          />
         </div>
         </div>
 
@@ -103,7 +119,9 @@ export default function LeadsPage() {
         ) : (
           /* Leads Table */
           <LeadsTable
-            leads={leads}
+            leads={filteredLeads}
+            searchQuery={searchQuery}
+            totalCount={leads.length}
             onLeadDeleted={fetchLeads}
             onEditLead={(lead) => {
               setLeadToEdit(lead)
