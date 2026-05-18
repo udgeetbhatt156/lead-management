@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from 'react'
+import toast from 'react-hot-toast'
 import LeadForm from '@/components/LeadsForm'
 import LeadsTable from '@/components/LeadsTable'
 import { Lead } from '@/types/lead'
@@ -8,26 +9,28 @@ import { Lead } from '@/types/lead'
 export default function LeadsPage() {
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState<boolean>(true)
-  const [error, setError] = useState<string>('')
+  const [fetchFailed, setFetchFailed] = useState(false)
+  const [leadToEdit, setLeadToEdit] = useState<Lead | null>(null)
 
   // Fetch All Leads 
   const fetchLeads = useCallback(async () => {
     setLoading(true)
-    setError('')
+    setFetchFailed(false)
 
     try {
       const res = await fetch('/api/leads')
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.message || 'Failed to fetch leads')
+        setFetchFailed(true)
+        toast.error(data.message || 'Failed to fetch leads')
         return
       }
 
       setLeads(data)
-
-    } catch (error) {
-      setError('Failed to connect to server. Please try again.')
+    } catch {
+      setFetchFailed(true)
+      toast.error('Failed to connect to server. Please try again.')
     } finally {
       setLoading(false)
     }
@@ -38,20 +41,39 @@ export default function LeadsPage() {
     fetchLeads()
   }, [fetchLeads])
 
+  // Stop editing if that lead is no longer in the list (e.g. deleted elsewhere)
+  useEffect(() => {
+    if (leadToEdit && !leads.some((l) => l.id === leadToEdit.id)) {
+      setLeadToEdit(null)
+    }
+  }, [leads, leadToEdit])
+
   return (
     <main className="min-h-screen bg-gray-50 py-10 px-4">
       <div className="max-w-5xl mx-auto">
 
         {/* Page Header */}
-        <div className="mb-8">
+        <div className="mb-8 flex justify-between items-center">
+          <div>
           <h1 className="text-3xl font-bold text-gray-900">Lead Management</h1>
           <p className="text-gray-500 mt-1 text-sm">
             Add, view and manage your leads
           </p>
+          </div>
+        <div className='flex gap-2'>
+          <input type="text" placeholder="Search leads" className="w-full px-2 py-1 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition" />
+          {/* <button className="px-2 py-1 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition">
+            Search
+          </button> */}
+        </div>
         </div>
 
-        {/* Add Lead Form */}
-        <LeadForm onLeadAdded={fetchLeads} />
+        {/* Add / edit lead (same form) */}
+        <LeadForm
+          onLeadAdded={fetchLeads}
+          editingLead={leadToEdit}
+          onCancelEdit={() => setLeadToEdit(null)}
+        />
 
         {/* Loading State */}
         {loading ? (
@@ -64,12 +86,12 @@ export default function LeadsPage() {
               <span className="text-sm">Loading leads...</span>
             </div>
           </div>
-        ) : error ? (
-          /* Fetch Error State */
+        ) : fetchFailed ? (
           <div className="bg-white rounded-2xl shadow p-6">
             <div className="text-center py-16">
-              <p className="text-4xl mb-3">⚠️</p>
-              <p className="text-red-500 text-sm mb-4">{error}</p>
+              <p className="text-gray-500 text-sm mb-4">
+                Could not load leads. Please try again.
+              </p>
               <button
                 onClick={fetchLeads}
                 className="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition"
@@ -83,6 +105,11 @@ export default function LeadsPage() {
           <LeadsTable
             leads={leads}
             onLeadDeleted={fetchLeads}
+            onEditLead={(lead) => {
+              setLeadToEdit(lead)
+              toast('Edit the lead in the form above')
+            }}
+            editingLeadId={leadToEdit?.id ?? null}
           />
         )}
 
