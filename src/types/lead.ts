@@ -4,5 +4,5 @@ export interface Lead {
     name: string;
     email: string;
     company: string;
-    created_at: Date;
+    created_at: string | Date;
 }
