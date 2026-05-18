@@ -1,24 +1,30 @@
 'use client'
 
 import { useState } from 'react'
+import toast from 'react-hot-toast'
 import { Lead } from '@/types/lead'
 
 interface LeadsTableProps {
   leads: Lead[]
   onLeadDeleted: () => void
+  onEditLead: (lead: Lead) => void
+  editingLeadId: number | null
 }
 
-export default function LeadsTable({ leads, onLeadDeleted }: LeadsTableProps) {
+export default function LeadsTable({
+  leads,
+  onLeadDeleted,
+  onEditLead,
+  editingLeadId,
+}: LeadsTableProps) {
   const [deletingId, setDeletingId] = useState<number | null>(null)
-  const [error, setError] = useState<string>('')
 
-  // Handle Delete 
+  // Handle Delete
   const handleDelete = async (id: number) => {
     const confirmed = confirm('Are you sure you want to delete this lead?')
     if (!confirmed) return
 
     setDeletingId(id)
-    setError('')
 
     try {
       const res = await fetch(`/api/leads/${id}`, {
@@ -28,21 +34,21 @@ export default function LeadsTable({ leads, onLeadDeleted }: LeadsTableProps) {
       const data = await res.json()
 
       if (!res.ok) {
-        setError(data.message || 'Failed to delete lead')
+        toast.error(data.message || 'Failed to delete lead')
         return
       }
 
+      toast.success('Lead deleted successfully')
       onLeadDeleted()
-
-    } catch (error) {
-      setError('Failed to connect to server. Please try again.')
+    } catch {
+      toast.error('Failed to connect to server. Please try again.')
     } finally {
       setDeletingId(null)
     }
   }
 
-  //  Format Date 
-  const formatDate = (dateStr: string) => {
+  //  Format Date
+  const formatDate = (dateStr: string | Date) => {
     return new Date(dateStr).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
@@ -59,18 +65,10 @@ export default function LeadsTable({ leads, onLeadDeleted }: LeadsTableProps) {
         </span>
       </h2>
 
-      {/* Error Message */}
-      {error && (
-        <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 text-red-700 rounded-lg text-sm">
-          {error}
-        </div>
-      )}
-
       {/* Empty State */}
       {leads.length === 0 ? (
         <div className="text-center py-16 text-gray-400">
-          <p className="text-4xl mb-3">📋</p>
-          <p className="text-sm">No leads yet. Add your first lead above.</p>
+          <p className="text-md">No leads yet. Add your first lead above.</p>
         </div>
       ) : (
         <div className="overflow-x-auto">
@@ -100,13 +98,22 @@ export default function LeadsTable({ leads, onLeadDeleted }: LeadsTableProps) {
                   <td className="py-3 text-gray-600">{lead.email}</td>
                   <td className="py-3 text-gray-600">{lead.company}</td>
                   <td className="py-3 text-gray-400">{formatDate(lead.created_at)}</td>
-                  <td className="py-3">
+                  <td className="py-3 space-x-2">
                     <button
+                      type="button"
                       onClick={() => handleDelete(lead.id)}
                       disabled={deletingId === lead.id}
                       className="px-3 py-1 bg-red-50 text-red-600 text-xs font-medium rounded-lg hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
                     >
                       {deletingId === lead.id ? 'Deleting...' : 'Delete'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onEditLead(lead)}
+                      disabled={editingLeadId === lead.id}
+                      className="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-medium rounded-lg hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    >
+                      {editingLeadId === lead.id ? 'Editing' : 'Update'}
                     </button>
                   </td>
                 </tr>
