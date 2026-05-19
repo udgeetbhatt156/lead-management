@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
-import {pool} from '@/lib/db';
+import pool from '@/lib/db';
 
 export async function GET() {
   try {
-    const connection = await pool.getConnection();
-    const result = await connection.query('SELECT 1 as success');
-    connection.release();
+    const result = await pool.query('SELECT 1 as success');
     
     return NextResponse.json(
-      { message: 'Database connection successful!', data: result },
+      { message: 'Database connection successful!', data: result.rows },
       { status: 200 }
     );
   } catch (error) {

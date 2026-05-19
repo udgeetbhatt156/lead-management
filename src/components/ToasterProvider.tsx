@@ -5,10 +5,9 @@ import { Toaster } from 'react-hot-toast'
 export default function ToasterProvider() {
   return (
     <Toaster
-      position="top-center"
-      closeButton
-      duration={4000}
+      position="top-right"
       toastOptions={{
+        duration: 4000,
         style: {
           background: '#333',
           color: '#fff',

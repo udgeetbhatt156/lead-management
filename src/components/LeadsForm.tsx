@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
 import { Lead } from '@/types/lead'
 
@@ -8,6 +8,7 @@ interface LeadFormProps {
   onLeadAdded: () => void
   editingLead: Lead | null
   onCancelEdit: () => void
+  token: string
 }
 
 interface FormData {
@@ -22,29 +23,29 @@ interface FormErrors {
   company?: string
 }
 
-export default function LeadForm({
+function getInitialFormData(editingLead: Lead | null): FormData {
+  if (!editingLead) {
+    return { name: '', email: '', company: '' }
+  }
+  return {
+    name: editingLead.name,
+    email: editingLead.email,
+    company: editingLead.company ?? '',
+  }
+}
+
+function LeadFormFields({
   onLeadAdded,
   editingLead,
   onCancelEdit,
+  token,
 }: LeadFormProps) {
-  const [formData, setFormData] = useState<FormData>({
-    name: '',
-    email: '',
-    company: '',
-  })
+  const [formData, setFormData] = useState<FormData>(() =>
+    getInitialFormData(editingLead)
+  )
 
   const [errors, setErrors] = useState<FormErrors>({})
   const [loading, setLoading] = useState<boolean>(false)
-
-  useEffect(() => {
-    if (!editingLead) return
-    setFormData({
-      name: editingLead.name,
-      email: editingLead.email,
-      company: editingLead.company ?? '',
-    })
-    setErrors({})
-  }, [editingLead])
 
   //Validation
   const validate = (): boolean => {
@@ -105,7 +106,10 @@ export default function LeadForm({
         isEdit ? `/api/leads/${editingLead!.id}` : '/api/leads',
         {
           method: isEdit ? 'PUT' : 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
           body: JSON.stringify(payload),
         }
       )
@@ -236,4 +240,8 @@ export default function LeadForm({
       </form>
     </div>
   )
+}
+
+export default function LeadForm(props: LeadFormProps) {
+  return <LeadFormFields key={props.editingLead?.id ?? 'new'} {...props} />
 }

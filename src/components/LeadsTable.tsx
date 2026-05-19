@@ -11,6 +11,8 @@ interface LeadsTableProps {
   onLeadDeleted: () => void
   onEditLead: (lead: Lead) => void
   editingLeadId: number | null
+  isAdmin: boolean,
+  token: string
 }
 
 export default function LeadsTable({
@@ -20,6 +22,8 @@ export default function LeadsTable({
   onLeadDeleted,
   onEditLead,
   editingLeadId,
+  isAdmin,
+  token
 }: LeadsTableProps) {
   const [deletingId, setDeletingId] = useState<number | null>(null)
 
@@ -33,6 +37,9 @@ export default function LeadsTable({
     try {
       const res = await fetch(`/api/leads/${id}`, {
         method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       })
 
       const data = await res.json()
@@ -92,7 +99,9 @@ export default function LeadsTable({
                 <th className="pb-3 font-medium text-gray-500">Email</th>
                 <th className="pb-3 font-medium text-gray-500">Company</th>
                 <th className="pb-3 font-medium text-gray-500">Created At</th>
-                <th className="pb-3 font-medium text-gray-500">Action</th>
+                {isAdmin && (
+                  <th className="pb-3 font-medium text-gray-500">Action</th>
+                )}
               </tr>
             </thead>
 
@@ -108,24 +117,26 @@ export default function LeadsTable({
                   <td className="py-3 text-gray-600">{lead.email}</td>
                   <td className="py-3 text-gray-600">{lead.company}</td>
                   <td className="py-3 text-gray-400">{formatDate(lead.created_at)}</td>
-                  <td className="py-3 space-x-2">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(lead.id)}
-                      disabled={deletingId === lead.id}
-                      className="px-3 py-1 bg-red-50 text-red-600 text-xs font-medium rounded-lg hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                    >
-                      {deletingId === lead.id ? 'Deleting...' : 'Delete'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onEditLead(lead)}
-                      disabled={editingLeadId === lead.id}
-                      className="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-medium rounded-lg hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
-                    >
-                      {editingLeadId === lead.id ? 'Editing' : 'Update'}
-                    </button>
-                  </td>
+                  {isAdmin && (
+                    <td className="py-3 space-x-2">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(lead.id)}
+                        disabled={deletingId === lead.id}
+                        className="px-3 py-1 bg-red-50 text-red-600 text-xs font-medium rounded-lg hover:bg-red-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                      >
+                        {deletingId === lead.id ? 'Deleting...' : 'Delete'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onEditLead(lead)}
+                        disabled={editingLeadId === lead.id}
+                        className="px-3 py-1 bg-blue-50 text-blue-600 text-xs font-medium rounded-lg hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed transition"
+                      >
+                        {editingLeadId === lead.id ? 'Editing' : 'Update'}
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>

@@ -1,12 +1,30 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { pool } from '@/lib/db';
-import { ResultSetHeader, RowDataPacket } from 'mysql2'
+import { NextRequest, NextResponse } from 'next/server'
+import pool from '@/lib/db'
+import { verifyToken, getTokenFromHeader } from '@/lib/auth'   // ← ADD THIS
 
-
-// GET /api/leads 
-export async function GET() {
+//  GET /api/leads — Admin and User both can access 
+export async function GET(req: NextRequest) {   
   try {
-    const [rows] = await pool.query<RowDataPacket[]>(
+
+    // ADD THIS AUTH BLOCK 
+    const token = getTokenFromHeader(req)
+    if (!token) {
+      return NextResponse.json(
+        { message: 'Unauthorized. Please login.' },
+        { status: 401 }
+      )
+    }
+
+    const decoded = verifyToken(token)
+    if (!decoded) {
+      return NextResponse.json(
+        { message: 'Invalid or expired token.' },
+        { status: 401 }
+      )
+    }
+    // END AUTH BLOCK (no role check — both roles can view)
+
+    const { rows } = await pool.query(
       'SELECT * FROM leads ORDER BY created_at DESC'
     )
 
@@ -21,13 +39,38 @@ export async function GET() {
   }
 }
 
-// POST /api/leads
+// POST /api/leads — Admin only
 export async function POST(req: NextRequest) {
   try {
+
+    // ADD THIS AUTH BLOCK 
+    const token = getTokenFromHeader(req)
+    if (!token) {
+      return NextResponse.json(
+        { message: 'Unauthorized. Please login.' },
+        { status: 401 }
+      )
+    }
+
+    const decoded = verifyToken(token)
+    if (!decoded) {
+      return NextResponse.json(
+        { message: 'Invalid or expired token.' },
+        { status: 401 }
+      )
+    }
+
+    if (decoded.role !== 'admin') {
+      return NextResponse.json(
+        { message: 'Admin access required.' },
+        { status: 403 }
+      )
+    }
+    // END AUTH BLOCK 
+
     const body = await req.json()
     const { name, email, company } = body
 
-    // Validation
     if (!name || !email || !company) {
       return NextResponse.json(
         { message: 'Name, email and company are required' },
@@ -35,7 +78,6 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    // Email format check
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
       return NextResponse.json(
@@ -44,13 +86,13 @@ export async function POST(req: NextRequest) {
       )
     }
 
-    const [result] = await pool.query<ResultSetHeader>(
-      'INSERT INTO leads (name, email, company) VALUES (?, ?, ?)',
+    const { rows: insertRows } = await pool.query(
+      'INSERT INTO leads (name, email, company) VALUES ($1, $2, $3) RETURNING id',
       [name, email, company]
     )
 
     return NextResponse.json(
-      { message: 'Lead created successfully', id: result.insertId },
+      { message: 'Lead created successfully', id: insertRows[0]?.id },
       { status: 201 }
     )
 
